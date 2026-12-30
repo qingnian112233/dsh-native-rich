@@ -14,6 +14,8 @@ export const MAX_METRIC_ITEMS = 12
 export const MAX_TASK_ITEMS = 30
 /** Maximum options in one choice block. */
 export const MAX_OPTIONS = 8
+/** Task status spellings accepted from models; common aliases normalize to the four canonical states. */
+export const INPUT_TASK_STATUSES = ['pending', 'todo', 'running', 'in_progress', 'in-progress', 'active', 'done', 'completed', 'complete', 'blocked', 'failed'] as const
 
 type RichTone = 'info' | 'success' | 'warn' | 'danger' | 'tip'
 type TaskStatus = 'pending' | 'running' | 'done' | 'blocked'
@@ -67,7 +69,12 @@ export type RichBlock = RichSummaryBlock | RichMetricsBlock | RichTasksBlock | R
 export interface RichView { readonly v: 1; readonly title: string; readonly subtitle?: string; readonly blocks: readonly RichBlock[] }
 
 const TONES: ReadonlySet<string> = new Set(['info', 'success', 'warn', 'danger', 'tip'])
-const STATUSES: ReadonlySet<string> = new Set(['pending', 'running', 'done', 'blocked'])
+const STATUS_ALIASES: Readonly<Record<string, TaskStatus>> = {
+  pending: 'pending', todo: 'pending',
+  running: 'running', in_progress: 'running', 'in-progress': 'running', active: 'running',
+  done: 'done', completed: 'done', complete: 'done',
+  blocked: 'blocked', failed: 'blocked',
+}
 const ID_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/
 
 function deepFreeze<T>(value: T): T {
@@ -161,12 +168,12 @@ function compileBlock(value: unknown, index: number, choiceIds: Set<string>, iss
     case 'tasks': {
       const items = list(raw.items, `${path}.items`, 1, MAX_TASK_ITEMS, issues).map((item, i) => {
         const entry = object(item, `${path}.items[${i}]`, issues)
-        const status = typeof entry.status === 'string' && STATUSES.has(entry.status) ? entry.status as TaskStatus : 'pending'
-        if (entry.status !== status) issues.push(`${path}.items[${i}].status must be pending, running, done or blocked`)
+        const status = typeof entry.status === 'string' ? STATUS_ALIASES[entry.status] : undefined
+        if (status === undefined) issues.push(`${path}.items[${i}].status must describe pending, running, done or blocked work`)
         const detail = optionalText(entry.detail, `${path}.items[${i}].detail`, 500, issues)
         return {
           title: text(entry.title, `${path}.items[${i}].title`, 160, issues),
-          status,
+          status: status ?? 'pending',
           ...(detail === undefined ? {} : { detail }),
         }
       })

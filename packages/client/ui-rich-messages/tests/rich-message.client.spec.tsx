@@ -131,7 +131,8 @@ describe('RichMessage native toolview', () => {
   it('maps tool errors and malformed arguments to localized safe rows', () => {
     const first = render(<RichMessage {...props(result(args, { isError: true, content: [{ type: 'text', text: 'Invalid rich view: stack secret' }] }))} />)
     cleanups.push(() => first.unmount())
-    expect(first.container.textContent).toContain('富内容暂时无法显示')
+    expect(first.container.textContent).toContain('富内容参数有误')
+    expect(first.container.textContent).not.toContain('暂时无法显示')
     expect(first.container.textContent).not.toContain('stack secret')
     first.unmount()
     const second = render(<RichMessage {...props(result('{"title":'))} />)

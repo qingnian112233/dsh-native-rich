@@ -125,8 +125,8 @@ export function RichMessage(props: RichMessageProps) {
   }
   const { block } = props
   if (block.isError) {
-    return <div className={`${css.card} ${css.error}`} role="note" data-tool="present_rich" data-state="error">
-      <strong>{t('status.error')}</strong>
+    return <div className={`${css.card} ${css.error}`} role="note" data-tool="present_rich" data-state="invalid">
+      <strong>{t('status.invalid')}</strong>
     </div>
   }
   const view = readView(rawResultArgs(block))

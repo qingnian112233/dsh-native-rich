@@ -4,7 +4,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type {} from '@deepseek-ai/dsh-commands'
 import type { MessageId } from '@deepseek-ai/dsh-llm'
 import { ToolArgsError, defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
-import { compileRichView, summarizeRichView, type RichView } from '@deepseek-ai/dsh-util-rich-view'
+import { INPUT_TASK_STATUSES, compileRichView, summarizeRichView, type RichView } from '@deepseek-ai/dsh-util-rich-view'
 import { randomUUID } from 'node:crypto'
 
 /** Stable Loader identity. */
@@ -14,7 +14,6 @@ export const name = 'rich-messages'
 export const inject = ['tools']
 
 const TONES = ['info', 'success', 'warn', 'danger', 'tip'] as const
-const STATUSES = ['pending', 'running', 'done', 'blocked'] as const
 
 const BLOCK_SCHEMAS = {
   oneOf: [
@@ -55,7 +54,7 @@ const BLOCK_SCHEMAS = {
             type: 'object', additionalProperties: false,
             properties: {
               title: { type: 'string', required: true, description: 'Short task title.' },
-              status: { type: 'string', required: true, enum: STATUSES, description: 'Current task state.' },
+              status: { type: 'string', required: true, enum: INPUT_TASK_STATUSES, description: 'Current task state. Prefer pending, running, done or blocked; common aliases are normalized.' },
               detail: { type: 'string', description: 'Optional supporting detail.' },
             },
           },

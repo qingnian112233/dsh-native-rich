@@ -44,6 +44,23 @@ describe('compileRichView', () => {
     expect(compileRichView(input).title).toHaveLength(MAX_TITLE_LENGTH)
   })
 
+  it('normalizes common task-status aliases instead of rejecting a useful view', () => {
+    const input = base()
+    input.blocks = [{
+      kind: 'tasks',
+      items: [
+        { title: 'a', status: 'in_progress' as never },
+        { title: 'b', status: 'in-progress' as never },
+        { title: 'c', status: 'completed' as never },
+        { title: 'd', status: 'failed' as never },
+      ],
+    }]
+    const tasks = compileRichView(input).blocks[0]
+    expect(tasks?.kind).toBe('tasks')
+    if (tasks?.kind !== 'tasks') throw new Error('expected tasks')
+    expect(tasks.items.map(item => item.status)).toEqual(['running', 'running', 'done', 'blocked'])
+  })
+
   it.each([
     ['blank title', (v: RichInput) => { v.title = '   ' }, 'title'],
     ['overlong title', (v: RichInput) => { v.title = 'x'.repeat(MAX_TITLE_LENGTH + 1) }, 'title'],
