@@ -199,3 +199,10 @@ pnpm exec vitest run packages/util/rich-view/tests packages/interaction/rich-mes
 - 最终 `pnpm run build:artifacts`：**8/8，180.36s，0 failed / 0 skipped**；日志 `tools/default-policy-build.log`。构建后已覆盖全局安装。
 - 真实全局构建不点名工具验证：进度汇报自动生成绩效/任务卡片；版本性能对比自动生成带结论列的结构化表；普通寒暄仅文字、不调用。证据 `docs/assets/native-auto-policy.png` 与 `../docs/VERIFICATION-NATIVE.md` 第四轮。
 - 此修正只影响模型引导文本与一个 Host 测试，不改协议/投影/Client 逻辑；上一节三平台 CI 的真实通过结果仍是 v0.2.0 功能提交的远端证据。v0.2.1 代码提交会重新触发同一矩阵，最终以 GitHub 对应提交的实际运行结果为准。
+
+## 十、v0.2.2 用户偏好富消息的更强默认（2026-12-31 02:16–02:21）
+
+- 业务规则变更：用户明确希望“尽量用这种富消息格式”。常驻提示与工具 description 从“明确适合才用”加强为“Whenever possible… whenever in doubt prefer present_rich”；只要回复含两个以上相关信息点、能落到任何语义块就优先富视图，不按习惯退回长 Markdown。仅寒暄、单个短事实、短澄清、纯代码修改、原始日志等例外。
+- Host 测试 14/14 通过，tsc 通过；Windows Node 24.24.0 最终 `build:artifacts` **8/8，211.27s**，日志 `tools/prefer-rich-build.log`；覆盖后的全局安装已确认真实构建含有新提示。
+- 真实 `DeepSeek-V4.1-Flash` 验证较弱结构化自然提问：“我最近在学英语、健身和编程。英语每天背单词，健身一周三次，编程断断续续。帮我总结下现状。”未提格式/工具/卡片，模型主动调用一次，在文字下方生成“学习与健身现状小结”原生表格（方向/当前节奏/状态判断三列，三行）。界面显示 1 轮 2 步。证据 `docs/assets/native-prefer-rich.png`。
+- 上一条自然寒暄只文字仍适用，此加强版未取消闲聊例外；两次总计新增仅引导文本改变，协议、投影、组件未动。

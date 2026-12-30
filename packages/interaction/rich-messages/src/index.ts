@@ -23,15 +23,15 @@ export const inject = ['tools', 'sessionProjections', 'systemPrompt']
 
 const TONES = ['info', 'success', 'warn', 'danger', 'tip'] as const
 
-/** 常驻模型策略：只在结构化表达明确更适合时主动使用，避免把普通聊天强行卡片化。 */
-const PRESENT_RICH_GUIDANCE = 'Use present_rich proactively as the default presentation for a user-facing reply whenever that reply would naturally contain a compact structured view: '
-  + 'a progress or status update with stages/steps, two or more related metrics or a comparison, a plan/checklist with task states, '
-  + 'a roadmap/timeline, a small structured data table, a short read-only code excerpt that benefits from a titled panel, or a decision you want the user to choose from. '
-  + 'Do this on your own when the content fits; do not wait for the user to mention present_rich, a card, a dashboard, or rich messages. '
-  + 'Typical triggers include requests for a weekly report, project progress, review/retrospective, status summary, data overview, option comparison, or next-step plan. '
+/** 常驻模型策略：用户明确偏好富消息，有结构化内容就优先展示，只对确实不适合的场景保留普通文字。 */
+const PRESENT_RICH_GUIDANCE = 'The user strongly prefers native rich replies. Whenever possible, use present_rich as the default presentation instead of a long plain-text answer. '
+  + 'If a reply contains two or more related facts, results, values, steps, items, options, or comparisons that fit any semantic block, use it; when in doubt and a compact structured view would help, prefer present_rich. '
+  + 'Good default fits include progress/status reports, weekly reports, reviews/retrospectives, two or more related metrics, before/after or option comparisons, plans/checklists with task states, '
+  + 'roadmaps/timelines, small structured tables, short read-only code/config excerpts that benefit from a titled panel, and decisions you want the user to choose from. '
+  + 'Do this on your own whenever the content fits; do not wait for the user to mention present_rich, a card, a dashboard, or rich messages. '
   + 'Pass accurate business content using the available semantic blocks and keep the final prose brief so it does not duplicate the view. '
-  + 'Do not use it for greetings, chit-chat, short factual answers, ordinary explanations, pure coding tasks, raw logs, or when plain Markdown or a normal code block is clearer. '
-  + 'Never invent metrics, tasks, timeline entries, or choices. Use one successful present_rich call per reply unless the user explicitly asks for separate views. '
+  + 'Skip rich presentation only for greetings, chit-chat, a single short factual answer, a short clarifying question, pure code-editing work, raw logs, or when plain text is truly necessary; '
+  + 'do not fall back to plain Markdown merely out of habit. Never invent metrics, tasks, timeline entries, or choices. Use one successful present_rich call per reply unless the user explicitly asks for separate views. '
   + 'The tool only presents information and records user selections as ordinary feedback; it never executes actions or grants permission.'
 
 const BLOCK_SCHEMAS = {
@@ -174,11 +174,10 @@ export async function apply(ctx: Context): Promise<void> {
   })
   ctx.tools.register(defineTool({
     name: 'present_rich',
-    description: 'Default native visual layer for structured user-facing replies. Use proactively, without waiting for the user to name this tool, '
-      + 'for progress/status reports, weekly reports, reviews, dashboards/metrics, plans or task lists, comparisons, timelines, small tables, '
-      + 'short read-only code snippets, or asking the user to choose. Supply only business meaning through summary, metrics, tasks, progress, code, table, timeline and choice blocks; '
-      + 'the Host chooses layout and appearance. Keep final prose brief after success. Do not use for chit-chat, short factual answers, ordinary explanations, '
-      + 'pure coding tasks, raw logs, or when plain Markdown is clearer. Never invent data. Choices need 2-8 options with stable lowercase ids. '
+    description: 'Preferred native presentation for user-facing replies. The user likes rich views, so whenever possible and whenever a reply has two or more related facts, values, steps, items, options, or comparisons that fit a semantic block, '
+      + 'use this proactively instead of long plain text; do not wait for the user to name this tool. Default fits: progress/status reports, weekly reports, reviews, metrics, comparisons, plans/tasks, timelines, small tables, short read-only code/config panels, or asking the user to choose. '
+      + 'Supply only business meaning through summary, metrics, tasks, progress, code, table, timeline and choice blocks; the Host chooses layout and appearance. Keep final prose brief after success. '
+      + 'Skip only for chit-chat, a single short fact, a short clarifying question, pure coding work, raw logs, or when plain text is truly necessary. Never invent data. Choices need 2-8 options with stable lowercase ids. '
       + 'Selections are feedback only and never execute the selected action.',
     parameters: {
       title: { type: 'string', required: true, description: 'Short title for the view.' },
