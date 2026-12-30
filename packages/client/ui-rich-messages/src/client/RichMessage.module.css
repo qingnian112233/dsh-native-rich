@@ -233,10 +233,48 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  align-items: flex-start;
   padding: 9px 11px;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 10px;
   background: var(--dsw-alias-bg-layer-2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.option:hover:not(:disabled) {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-bg-layer-3);
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 2px;
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.option[data-selected] {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-bg-layer-3);
+}
+
+.choiceNote {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+}
+
+.choiceNote[data-state="success"] {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.choiceNote[data-state="error"] {
+  color: var(--dsw-alias-label-error);
 }
 
 .optionLabel {

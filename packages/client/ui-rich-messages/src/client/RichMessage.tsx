@@ -1,11 +1,18 @@
 /** Native semantic rich-message view rendered from the recorded present_rich call. */
+import { useState } from 'react'
 import { compileRichView, type RichBlock, type RichChoiceBlock, type RichMetricsBlock, type RichTasksBlock, type RichView } from '@deepseek-ai/dsh-util-rich-view'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { StartedToolCallViewProps, ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import type { NS } from './locales.ts'
 import css from './RichMessage.module.css'
 
-type RichMessageProps = ToolCallViewProps & PropsLocale<typeof NS>
+/** Host actions injected for one Session-scoped toolview. */
+export interface RichMessageInjected {
+  /** Deliver one option click to the owning Host Session. */
+  selectChoice(viewId: string, choiceId: string, optionId: string): Promise<{ ok: boolean; error?: string }>
+}
+
+type RichMessageProps = ToolCallViewProps & PropsLocale<typeof NS> & InjectFace<RichMessageInjected>
 type T = RichMessageProps['t']
 
 const KNOWN_KINDS: ReadonlySet<string> = new Set(['summary', 'metrics', 'tasks', 'choice'])
@@ -63,24 +70,39 @@ function TasksBlock({ block, t }: { block: RichTasksBlock; t: T }) {
   </ul>
 }
 
-function ChoiceBlock({ block }: { block: RichChoiceBlock }) {
+function ChoiceBlock({ block, viewId, selectChoice, t }: { block: RichChoiceBlock; viewId: string; selectChoice: RichMessageInjected['selectChoice']; t: T }) {
+  const [pending, setPending] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  const choose = async (optionId: string): Promise<void> => {
+    if (pending !== null || selected !== null) return
+    setPending(optionId)
+    setFailed(false)
+    const result = await selectChoice(viewId, block.id, optionId)
+    setPending(null)
+    if (result.ok) setSelected(optionId)
+    else setFailed(true)
+  }
   return <section className={css.choice} aria-label={block.question}>
     <p className={css.choiceQuestion}>{block.question}</p>
     <div className={css.options} role="group" aria-label={block.question}>
-      {block.options.map(option => <div className={css.option} key={option.id}>
+      {block.options.map(option => <button type="button" className={css.option} key={option.id} data-selected={selected === option.id || undefined} aria-pressed={selected === option.id} disabled={pending !== null || selected !== null} onClick={() => void choose(option.id)}>
         <span className={css.optionLabel}>{option.label}</span>
         {option.description && <span className={css.optionDescription}>{option.description}</span>}
-      </div>)}
+      </button>)}
     </div>
+    {pending !== null && <span className={css.choiceNote} role="status">{t('choice.sending')}</span>}
+    {selected !== null && <span className={css.choiceNote} data-state="success" role="status">{t('choice.selected')}</span>}
+    {failed && <span className={css.choiceNote} data-state="error" role="alert">{t('choice.failed')}</span>}
   </section>
 }
 
-function Block({ block, t }: { block: RichBlock; t: T }) {
+function Block({ block, t, viewId, selectChoice }: { block: RichBlock; t: T; viewId: string; selectChoice: RichMessageInjected['selectChoice'] }) {
   switch (block.kind) {
     case 'summary': return <p className={css.summary} data-tone={block.tone}>{block.text}</p>
     case 'metrics': return <MetricsBlock block={block} />
     case 'tasks': return <TasksBlock block={block} t={t} />
-    case 'choice': return <ChoiceBlock block={block} />
+    case 'choice': return <ChoiceBlock block={block} viewId={viewId} selectChoice={selectChoice} t={t} />
   }
 }
 
@@ -119,6 +141,6 @@ export function RichMessage(props: RichMessageProps) {
       <h3 className={css.title}>{view.title}</h3>
       {view.subtitle && <p className={css.subtitle}>{view.subtitle}</p>}
     </header>
-    <div className={css.blocks}>{view.blocks.map((block, index) => <Block key={`${block.kind}-${'id' in block ? block.id : index}`} block={block} t={t} />)}</div>
+    <div className={css.blocks}>{view.blocks.map((block, index) => <Block key={`${block.kind}-${'id' in block ? block.id : index}`} block={block} t={t} viewId={String(props.block.callId)} selectChoice={props.selectChoice} />)}</div>
   </article>
 }

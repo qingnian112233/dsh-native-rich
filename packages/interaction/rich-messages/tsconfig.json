@@ -16,6 +16,9 @@
     },
     {
       "path": "../../util/rich-view"
+    },
+    {
+      "path": "../commands"
     }
   ]
 }

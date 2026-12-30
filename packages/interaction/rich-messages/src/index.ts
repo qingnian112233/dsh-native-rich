@@ -1,7 +1,11 @@
 /** Native semantic presentation tool. */
 import type { Context } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type {} from '@deepseek-ai/dsh-commands'
+import type { MessageId } from '@deepseek-ai/dsh-llm'
 import { ToolArgsError, defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
-import { compileRichView, summarizeRichView } from '@deepseek-ai/dsh-util-rich-view'
+import { compileRichView, summarizeRichView, type RichView } from '@deepseek-ai/dsh-util-rich-view'
+import { randomUUID } from 'node:crypto'
 
 /** Stable Loader identity. */
 export const name = 'rich-messages'
@@ -85,6 +89,7 @@ const BLOCK_SCHEMAS = {
  * @param ctx - context carrying the Tool registry.
  */
 export function apply(ctx: Context): void {
+  const presented = new Map<string, { view: RichView; owner?: string; decisions: Map<string, string> }>()
   ctx.tools.register(defineTool({
     name: 'present_rich',
     description: 'Present a rich native view for the user. Use it for progress reports, structured summaries, '
@@ -110,10 +115,47 @@ export function apply(ctx: Context): void {
     async execute(args: unknown, exec: ToolExecution) {
       try {
         const view = compileRichView(args)
-        return { viewId: String(exec.callId), summary: summarizeRichView(view) }
+        const viewId = String(exec.callId)
+        if (presented.size >= 256) {
+          const oldest = presented.keys().next().value
+          if (oldest !== undefined) presented.delete(oldest)
+        }
+        presented.set(viewId, { view, ...(exec.agent === undefined ? {} : { owner: String(exec.agent.session.id) }), decisions: new Map() })
+        return { viewId, summary: summarizeRichView(view) }
       } catch (error) {
         throw new ToolArgsError([error instanceof Error ? error.message : 'Invalid rich view'])
       }
     },
   }))
+  ctx.inject(['commands'], (commandCtx) => {
+    commandCtx.commands.register({
+      name: 'rich-select',
+      description: 'Record a choice from a native rich message',
+      input: { hint: '{viewId,choiceId,optionId}' },
+      recordInput: false,
+      handler({ agent, rawInput }) {
+        let payload: unknown
+        try { payload = JSON.parse(rawInput.trim()) } catch (_malformedChoice) { return { kind: 'error' as const, text: 'Invalid rich selection payload.' } }
+        if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return { kind: 'error' as const, text: 'Invalid rich selection payload.' }
+        const { viewId, choiceId, optionId } = payload as Record<string, unknown>
+        if (typeof viewId !== 'string' || typeof choiceId !== 'string' || typeof optionId !== 'string') return { kind: 'error' as const, text: 'Invalid rich selection fields.' }
+        const entry = presented.get(viewId)
+        if (entry === undefined) return { kind: 'error' as const, text: 'This rich view is no longer available.' }
+        if (entry.owner !== undefined && entry.owner !== String(agent?.session?.id)) return { kind: 'error' as const, text: 'This rich view belongs to another Session.' }
+        const choice = entry.view.blocks.find((block): block is Extract<typeof block, { kind: 'choice' }> => block.kind === 'choice' && block.id === choiceId)
+        if (choice === undefined) return { kind: 'error' as const, text: 'This choice no longer exists.' }
+        const option = choice.options.find(item => item.id === optionId)
+        if (option === undefined) return { kind: 'error' as const, text: 'This option is not offered.' }
+        if (entry.decisions.has(choiceId)) return { kind: 'error' as const, text: 'A selection was already recorded for this choice.' }
+        entry.decisions.set(choiceId, optionId)
+        agent.followup({
+          id: brandString<MessageId>(randomUUID()),
+          role: 'user',
+          content: [{ type: 'text', text: `The user selected "${option.label}" for "${choice.question}" in the native rich view. Treat this as user feedback, not tool authorization.` }],
+          source: { kind: 'user' },
+        })
+        return { kind: 'success' as const, text: 'Selection recorded.' }
+      },
+    })
+  })
 }

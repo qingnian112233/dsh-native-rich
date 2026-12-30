@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StartedToolCall, ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { ToolCallOwnerProps } from '@deepseek-ai/dsh-client-ui-tool/client'
@@ -40,7 +40,7 @@ function result(raw: unknown, over: Partial<ToolResultNode> = {}): ToolResultNod
   }
 }
 
-function props(block: RichMessageProps['block']): RichMessageProps {
+function props(block: RichMessageProps['block'], selectChoice = vi.fn<RichMessageProps['selectChoice']>().mockResolvedValue({ ok: true })): RichMessageProps {
   const owner: ToolCallOwnerProps = {
     callId: 'call-rich', toolName: 'present_rich',
     ...('kind' in block ? { phase: 'result' as const, block }
@@ -49,7 +49,7 @@ function props(block: RichMessageProps['block']): RichMessageProps {
     loadImage: vi.fn<ToolCallOwnerProps['loadImage']>(),
     openFile: vi.fn(),
   }
-  return { ...owner, t } as RichMessageProps
+  return { ...owner, t, selectChoice } as RichMessageProps
 }
 
 describe('RichMessage native toolview', () => {
@@ -88,7 +88,35 @@ describe('RichMessage native toolview', () => {
     expect(screen.getByText('下一步先看什么？')).toBeTruthy()
     expect(screen.getByText('观察长期质量')).toBeTruthy()
     expect(view.container.textContent).not.toContain('"blocks"')
-    expect(view.container.querySelectorAll('button')).toHaveLength(0)
+    expect(view.container.querySelectorAll('button')).toHaveLength(2)
+  })
+
+  it('sends a choice click to the Host once and reflects the recorded selection', async () => {
+    const selectChoice = vi.fn<RichMessageProps['selectChoice']>().mockResolvedValue({ ok: true })
+    const view = render(<RichMessage {...props(result(args), selectChoice)} />)
+    cleanups.push(() => view.unmount())
+    const retention = screen.getByRole('button', { name: /留存/ })
+    const revenue = screen.getByRole('button', { name: '收入' })
+    fireEvent.click(retention)
+    await waitFor(() => expect(retention.getAttribute('aria-pressed')).toBe('true'))
+    expect(selectChoice).toHaveBeenCalledTimes(1)
+    expect(selectChoice).toHaveBeenCalledWith('call-rich', 'next-step', 'retention')
+    expect(retention.hasAttribute('disabled')).toBe(true)
+    expect(revenue.hasAttribute('disabled')).toBe(true)
+    expect(screen.getByText('已记录你的选择')).toBeTruthy()
+    fireEvent.click(revenue)
+    expect(selectChoice).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps choices retryable when Host delivery fails', async () => {
+    const selectChoice = vi.fn<RichMessageProps['selectChoice']>().mockResolvedValue({ ok: false, error: 'offline' })
+    const view = render(<RichMessage {...props(result(args), selectChoice)} />)
+    cleanups.push(() => view.unmount())
+    const retention = screen.getByRole('button', { name: /留存/ })
+    fireEvent.click(retention)
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('选择没有送达'))
+    expect(retention.hasAttribute('disabled')).toBe(false)
+    expect(retention.getAttribute('aria-pressed')).toBe('false')
   })
 
   it('ignores unknown future semantic blocks while keeping already valid blocks', () => {
