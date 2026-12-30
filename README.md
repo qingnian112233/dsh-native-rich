@@ -88,7 +88,7 @@ Presented rich view: 3 metrics, 3 tasks, 1 choice
 
 ![刷新与 Host 重启后的持久选择状态](docs/assets/native-persistence-restart.png)
 
-跨平台与上游版本差距见 [COMPATIBILITY.md](COMPATIBILITY.md)：GitHub Actions 已真实跑通 Ubuntu Node 24/26 测试、Windows Node 24 测试，以及 Ubuntu/Windows 官方产物构建；macOS runner 仍在排队，不算通过。DSH 实机模型冒烟仍只在 Windows 做过；基线仍是 `rc.5`，不宣称支持 `0.4.x`。
+跨平台与上游版本差距见 [COMPATIBILITY.md](COMPATIBILITY.md)：GitHub Actions 最新完整运行 6/6 通过——Ubuntu Node 24/26、Windows Node 24、macOS Node 24 目标测试全部通过，Ubuntu/Windows 官方产物构建也通过。DSH Web/Desktop 实机模型冒烟仍只在 Windows 做过；基线仍是 `rc.5`，不宣称支持 `0.4.x`。
 
 更多实现记录见 [NATIVE-RICH.md](NATIVE-RICH.md)。
 
@@ -112,7 +112,7 @@ Windows 上建议给定制分支单独的 `DSH_HOME`，避免覆盖日常使用�
 
 - **已完成**：八类业务语义块、原生 turn-tail 卡片、状态别名归一化、Session 事件与投影持久化、刷新/Host 重启恢复、Host 权威选项反馈。
 - **暂未包含**：旧插件的 16 种图表、Bento、媒体等全部视觉组件；当前是语义优先的精选高频集合，不追求组件数量。
-- **兼容边界**：Windows 桌面端 + DSH `0.3.0-rc.5` 已真机验证；Windows Node 24.24 / 26.15 与远端 Ubuntu Node 24/26 测试通过，Ubuntu/Windows 构建通过；macOS 排队中，Linux/macOS 的 DSH 桌面应用与真实模型冒烟尚未运行，其他上游版本未迁移。
+- **兼容边界**：Windows 桌面端 + DSH `0.3.0-rc.5` 已真机验证；Windows Node 24.24 / 26.15 本地测试通过；GitHub Actions 6/6 通过（Ubuntu Node24/26、Windows Node24、macOS Node24 测试，Ubuntu/Windows 构建）。Linux/macOS 的 DSH 桌面应用与真实模型冒烟尚未运行，其他上游版本未迁移。
 
 ## 与旧项目的关系
 

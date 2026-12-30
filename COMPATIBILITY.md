@@ -14,9 +14,9 @@
 | Windows 11 本地 + Node `24.24.0` + `pnpm install --frozen-lockfile --offline --ignore-scripts` | **本地已实测通过** | 锁文件与当前工作区一致（480 个 workspace 项目，Already up to date） |
 | Windows 11 本地 + Node `24.24.0` + `scripts/ci-workflow.spec.ts` | **本地已实测通过** | 最终工作树上 95 个用例通过，证明新增工作流满足仓库现有多工作流约束 |
 | Windows 11 本地 + Node `24.24.0` + `pnpm run build:artifacts`（最终态） | **本地已实测通过** | 加入运行时事件白名单后的最终构建 8/8，153.09s，465 个 Client 产物；见第六节 |
-| GitHub Actions 测试：Ubuntu / Windows / macOS + Node `24.24.0`，Ubuntu + Node `26.15.1` | **5 通过，macOS 排队中** | run 52743622834：Ubuntu Node24、Ubuntu Node26、Windows Node24 均 success；macOS 仍 queued，不算通过 |
-| GitHub Actions 构建：Ubuntu / Windows + `build:artifacts` | **两端均 success** | run 52743622834：Ubuntu Node24 build:artifacts 与 Windows Node24 build:artifacts 均 completed/success |
-| Linux / macOS 上实际运行 DSH Web / Desktop 或真实模型冒烟 | **尚未验证** | Ubuntu 已通过目标测试与产物构建；尚未在 Linux/macOS 启动桌面应用或真实模型冒烟 |
+| GitHub Actions 测试：Ubuntu / Windows / macOS + Node `24.24.0`，Ubuntu + Node `26.15.1` | **全部通过** | run 52744988254（f38aa1e2）：Ubuntu Node24、Ubuntu Node26、Windows Node24、macOS Node24 四项测试全部 success |
+| GitHub Actions 构建：Ubuntu / Windows + `build:artifacts` | **全部通过** | run 52744988254：Ubuntu Node24 与 Windows Node24 的 build:artifacts 均 success |
+| Linux / macOS 上实际运行 DSH Web / Desktop 或真实模型冒烟 | **尚未验证** | Ubuntu/macOS 的测试与构建已在 GH runner 通过；尚未在这两个平台启动桌面应用或真实模型冒烟 |
 | Node `26.15.1` 下运行 `build:artifacts` 或完整测试套件 | **尚未验证** | 目前只实测了目标测试目录和三个包的测试 |
 | 上游 `dsh-v0.4.x`（含 `dsh-v0.4.1-alpha.1`、`dsh-v0.4.0-rc.2`） | **未迁移，不支持** | 基线仍是 `dsh-v0.3.0-rc.5`；0.4.x 均为预发布/alpha，不能当作稳定版追 |
 
@@ -179,3 +179,15 @@ pnpm exec vitest run packages/util/rich-view/tests packages/interaction/rich-mes
 | test / macos-latest / Node 24.24.0 | queued | 尚未运行，不算通过 |
 
 因此可以把 Linux 的“目标测试 + 官方产物构建”从「仅配置」升级为「远端实测通过」；Windows 的测试与构建也由 GH runner 再次验证。macOS 仍待 runner 分配，不宣称通过；所有平台的 DSH Web/Desktop 实机模型冒烟仍只在 Windows 做过。
+
+## 八、最终 CI 结论（2026-12-30 后续查询）
+
+- 后续完整运行 **Native Rich CI #52744988254**（commit `f38aa1e2`）已经 **completed / success**，6 个作业全部通过：
+  - `test / ubuntu-latest / node 24.24.0` — success
+  - `test / ubuntu-latest / node 26.15.1` — success
+  - `test / windows-latest / node 24.24.0` — success
+  - `test / macos-latest / node 24.24.0` — success
+  - `build:artifacts / ubuntu-latest / node 24.24.0` — success
+  - `build:artifacts / windows-latest / node 24.24.0` — success
+- 因此 Linux、macOS 的**目标测试**和 Ubuntu/Windows 的**官方产物构建**已从「待运行」升级为「远端实测通过」。上一节记录的是运行过程中的中间快照；旧 run #52743622834 的 macOS 排队作业被新运行替代，不再作为当前结论。
+- 仍不夸大为完整跨平台产品验收：DSH Web/Desktop 真机启动、真实模型冒烟和全部仓库测试目前只在 Windows 做过；macOS 仅证明三包目标测试通过，Ubuntu/Windows 另证明构建门禁通过。上游 `0.4.x` 仍未迁移。
