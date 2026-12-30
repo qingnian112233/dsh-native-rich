@@ -8,7 +8,17 @@ on:
       - feat/native-rich-messages
       - master
       - main
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'NATIVE-RICH.md'
+      - 'COMPATIBILITY.md'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'NATIVE-RICH.md'
+      - 'COMPATIBILITY.md'
   workflow_dispatch:
 
 # 只需要读仓库内容。显式收窄默认 token 权限，fork 上也不依赖任何 secrets。
@@ -25,7 +35,7 @@ env:
 # 同一分支连续推送时取消旧运行，避免重复占用托管 runner 分钟数。
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test:

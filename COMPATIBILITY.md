@@ -13,10 +13,10 @@
 | Windows 11 本地 + 便携 Node `26.15.1` + pnpm `11.28.5` + 集成后的最终目标测试 | **本地已实测通过** | 5 个测试文件、65 个用例通过，退出码 0；未见 Node/pnpm 不匹配 |
 | Windows 11 本地 + Node `24.24.0` + `pnpm install --frozen-lockfile --offline --ignore-scripts` | **本地已实测通过** | 锁文件与当前工作区一致（480 个 workspace 项目，Already up to date） |
 | Windows 11 本地 + Node `24.24.0` + `scripts/ci-workflow.spec.ts` | **本地已实测通过** | 最终工作树上 95 个用例通过，证明新增工作流满足仓库现有多工作流约束 |
-| Windows 11 本地 + Node `24.24.0` + `pnpm run build:artifacts`（集成后最终态） | **本地已实测通过** | 8 个门禁全部通过，0 失败 0 跳过，耗时 346.64s；日志为 `persist-host` 的最终构建，已核对源码时间戳早于构建开始 |
-| GitHub Actions：Ubuntu / Windows / macOS + Node `24.24.0`，以及 Ubuntu + Node `26.15.1` | **CI 已配置，待远端运行** | 工作流已写入本地 `.github/workflows/native-rich-ci.yml`，未提交、未推送、未在 GitHub 上跑过 |
-| GitHub Actions：Ubuntu / Windows + `build:artifacts` | **CI 已配置，待远端运行** | 同上，不能写成 CI 已通过 |
-| Linux / macOS 上实际运行 DSH Web / Desktop 或真实模型冒烟 | **尚未验证** | 本分支产品验证仍只在 Windows 上做过 |
+| Windows 11 本地 + Node `24.24.0` + `pnpm run build:artifacts`（最终态） | **本地已实测通过** | 加入运行时事件白名单后的最终构建 8/8，153.09s，465 个 Client 产物；见第六节 |
+| GitHub Actions 测试：Ubuntu / Windows / macOS + Node `24.24.0`，Ubuntu + Node `26.15.1` | **5 通过，macOS 排队中** | run 52743622834：Ubuntu Node24、Ubuntu Node26、Windows Node24 均 success；macOS 仍 queued，不算通过 |
+| GitHub Actions 构建：Ubuntu / Windows + `build:artifacts` | **两端均 success** | run 52743622834：Ubuntu Node24 build:artifacts 与 Windows Node24 build:artifacts 均 completed/success |
+| Linux / macOS 上实际运行 DSH Web / Desktop 或真实模型冒烟 | **尚未验证** | Ubuntu 已通过目标测试与产物构建；尚未在 Linux/macOS 启动桌面应用或真实模型冒烟 |
 | Node `26.15.1` 下运行 `build:artifacts` 或完整测试套件 | **尚未验证** | 目前只实测了目标测试目录和三个包的测试 |
 | 上游 `dsh-v0.4.x`（含 `dsh-v0.4.1-alpha.1`、`dsh-v0.4.0-rc.2`） | **未迁移，不支持** | 基线仍是 `dsh-v0.3.0-rc.5`；0.4.x 均为预发布/alpha，不能当作稳定版追 |
 
@@ -163,3 +163,19 @@ pnpm exec vitest run packages/util/rich-view/tests packages/interaction/rich-mes
 - 加入白名单后再次执行官方 `pnpm run build:artifacts`：**8 passed / 0 failed / 0 skipped，153.09s，465 个 Client 产物**。日志 `tools/compat-logs/final-build-after-persistence-registration.log`。
 - 把最终构建覆盖到全局安装后，从全局入口真实 `DeepSeek-V4.1-Flash` 验证：一次调用渲染八类语义块；点击第一题 alpha → 刷新页面，alpha 自动恢复已选且禁用、第二题仍可点 → 重启 Host 进程重开同一会话，alpha 仍恢复，点击第二题 yes 成功记录并收到 Agent 回复。证据 `docs/assets/native-persistence-restart.png`。
 - 该最终构建在事件白名单生成后完成；此前 19:36–19:38 的目标测试（65/65 × Node24/26）仍是最终源码语义、Host、Client 逻辑的有效测试证据。CI 三平台仍待远端实际运行。
+
+## 七、GitHub Actions 实际运行结果（2026-12-30 19:48 起）
+
+- 推送提交 `bc2ece4b` 后，GitHub Actions 真实触发：<https://github.com/qingnian112233/dsh-native-rich/actions/runs/52743622834>。
+- 截至 2026-12-30 19:56（Asia/Shanghai）的作业结果：
+
+| 作业 | 状态 | 结论 |
+|---|---|---|
+| test / ubuntu-latest / Node 24.24.0 | completed | **success** |
+| test / ubuntu-latest / Node 26.15.1 | completed | **success** |
+| test / windows-latest / Node 24.24.0 | completed | **success** |
+| build:artifacts / ubuntu-latest / Node 24.24.0 | completed | **success** |
+| build:artifacts / windows-latest / Node 24.24.0 | completed | **success** |
+| test / macos-latest / Node 24.24.0 | queued | 尚未运行，不算通过 |
+
+因此可以把 Linux 的“目标测试 + 官方产物构建”从「仅配置」升级为「远端实测通过」；Windows 的测试与构建也由 GH runner 再次验证。macOS 仍待 runner 分配，不宣称通过；所有平台的 DSH Web/Desktop 实机模型冒烟仍只在 Windows 做过。
