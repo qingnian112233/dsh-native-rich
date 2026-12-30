@@ -127,12 +127,15 @@ function compileBlock(value: unknown, index: number, choiceIds: Set<string>, iss
     case 'metrics': {
       const items = list(raw.items, `${path}.items`, 1, MAX_METRIC_ITEMS, issues).map((item, i) => {
         const entry = object(item, `${path}.items[${i}]`, issues)
+        const unit = optionalText(entry.unit, `${path}.items[${i}].unit`, 24, issues)
+        const delta = entry.delta === undefined ? undefined : finite(entry.delta, `${path}.items[${i}].delta`, issues)
+        const itemTone = entry.tone === undefined ? undefined : tone(entry.tone)
         return {
           label: text(entry.label, `${path}.items[${i}].label`, 80, issues),
           value: finite(entry.value, `${path}.items[${i}]`, issues),
-          unit: optionalText(entry.unit, `${path}.items[${i}].unit`, 24, issues),
-          delta: entry.delta === undefined ? undefined : finite(entry.delta, `${path}.items[${i}].delta`, issues),
-          tone: entry.tone === undefined ? undefined : tone(entry.tone),
+          ...(unit === undefined ? {} : { unit }),
+          ...(delta === undefined ? {} : { delta }),
+          ...(itemTone === undefined ? {} : { tone: itemTone }),
         }
       })
       return { kind: 'metrics', items }
@@ -142,10 +145,11 @@ function compileBlock(value: unknown, index: number, choiceIds: Set<string>, iss
         const entry = object(item, `${path}.items[${i}]`, issues)
         const status = typeof entry.status === 'string' && STATUSES.has(entry.status) ? entry.status as TaskStatus : 'pending'
         if (entry.status !== status) issues.push(`${path}.items[${i}].status must be pending, running, done or blocked`)
+        const detail = optionalText(entry.detail, `${path}.items[${i}].detail`, 500, issues)
         return {
           title: text(entry.title, `${path}.items[${i}].title`, 160, issues),
           status,
-          detail: optionalText(entry.detail, `${path}.items[${i}].detail`, 500, issues),
+          ...(detail === undefined ? {} : { detail }),
         }
       })
       return { kind: 'tasks', items }
@@ -160,10 +164,11 @@ function compileBlock(value: unknown, index: number, choiceIds: Set<string>, iss
         const optionId = identifier(entry.id, `${path}.options[${i}].id`, issues)
         if (optionId && optionIds.has(optionId)) issues.push(`${path}.options duplicate option id "${optionId}"`)
         if (optionId) optionIds.add(optionId)
+        const description = optionalText(entry.description, `${path}.options[${i}].description`, 300, issues)
         return {
           id: optionId,
           label: text(entry.label, `${path}.options[${i}].label`, 80, issues),
-          description: optionalText(entry.description, `${path}.options[${i}].description`, 300, issues),
+          ...(description === undefined ? {} : { description }),
         }
       })
       return { kind: 'choice', id, question: text(raw.question, `${path}.question`, 300, issues), options }
