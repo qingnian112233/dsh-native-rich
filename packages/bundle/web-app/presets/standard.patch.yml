@@ -126,6 +126,8 @@
             name: '@deepseek-ai/dsh-tool-cordis'
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-rich-messages
+            name: '@deepseek-ai/dsh-rich-messages'
           - id: tool-document
             name: '@deepseek-ai/dsh-tool-document'
           - id: tool-plugin-manager

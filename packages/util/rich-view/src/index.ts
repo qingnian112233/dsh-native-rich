@@ -2,50 +2,68 @@
 
 /** Current semantic document version. */
 export const RICH_VIEW_VERSION = 1 as const
+/** Maximum characters in a view title. */
 export const MAX_TITLE_LENGTH = 180
+/** Maximum characters in a view subtitle. */
 export const MAX_SUBTITLE_LENGTH = 300
+/** Maximum semantic blocks in one view. */
 export const MAX_BLOCKS = 24
+/** Maximum metric cards contributed by one metrics block. */
 export const MAX_METRIC_ITEMS = 12
+/** Maximum rows in one tasks block. */
 export const MAX_TASK_ITEMS = 30
+/** Maximum options in one choice block. */
 export const MAX_OPTIONS = 8
 
 type RichTone = 'info' | 'success' | 'warn' | 'danger' | 'tip'
 type TaskStatus = 'pending' | 'running' | 'done' | 'blocked'
 
+/** Model-authored summary block before normalization. */
 export interface RichSummaryInput { kind: 'summary'; text: string; tone?: string }
+/** Model-authored metrics block before normalization. */
 export interface RichMetricsInput {
   kind: 'metrics'
   items: readonly { label: string; value: number; unit?: string; delta?: number; tone?: string }[]
 }
+/** Model-authored task-progress block before normalization. */
 export interface RichTasksInput {
   kind: 'tasks'
   items: readonly { title: string; status: TaskStatus; detail?: string }[]
 }
+/** Model-authored single-choice block before normalization. */
 export interface RichChoiceInput {
   kind: 'choice'
   id: string
   question: string
   options: readonly { id: string; label: string; description?: string }[]
 }
+/** Any semantic block accepted from the model. */
 export type RichBlockInput = RichSummaryInput | RichMetricsInput | RichTasksInput | RichChoiceInput
+/** Top-level semantic view authored through the presentation tool. */
 export interface RichInput { title: string; subtitle?: string; blocks: readonly RichBlockInput[] }
 
+/** Normalized summary with a known tone. */
 export interface RichSummaryBlock { kind: 'summary'; text: string; tone: RichTone }
+/** Normalized key metrics with optional finite deltas. */
 export interface RichMetricsBlock {
   kind: 'metrics'
   items: readonly { label: string; value: number; unit?: string; delta?: number; tone?: RichTone }[]
 }
+/** Normalized task progress rows. */
 export interface RichTasksBlock {
   kind: 'tasks'
   items: readonly { title: string; status: TaskStatus; detail?: string }[]
 }
+/** Normalized choice question and selectable options. */
 export interface RichChoiceBlock {
   kind: 'choice'
   id: string
   question: string
   options: readonly { id: string; label: string; description?: string }[]
 }
+/** Any normalized semantic block rendered by native clients. */
 export type RichBlock = RichSummaryBlock | RichMetricsBlock | RichTasksBlock | RichChoiceBlock
+/** Immutable semantic view shared by Host validation and native rendering. */
 export interface RichView { readonly v: 1; readonly title: string; readonly subtitle?: string; readonly blocks: readonly RichBlock[] }
 
 const TONES: ReadonlySet<string> = new Set(['info', 'success', 'warn', 'danger', 'tip'])

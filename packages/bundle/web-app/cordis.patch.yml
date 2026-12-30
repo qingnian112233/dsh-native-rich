@@ -435,6 +435,11 @@
     - id: ui-tool
       name: '@deepseek-ai/dsh-client-ui-tool'
 
+    # Native semantic rich messages: the keyed toolview fills the present_rich
+    # row emitted by the agent preset's dsh-rich-messages tool plugin.
+    - id: ui-rich-messages
+      name: '@deepseek-ai/dsh-client-ui-rich-messages'
+
     - id: ui-cordis
       name: '@deepseek-ai/dsh-client-ui-cordis'
 

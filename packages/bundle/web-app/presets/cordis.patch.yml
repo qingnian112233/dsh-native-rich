@@ -131,6 +131,8 @@
               excludedSkills: [official-plugins, personalized-pages]
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-rich-messages
+            name: '@deepseek-ai/dsh-rich-messages'
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
             disabled: !!js "!ctx.get('profileContext')"

@@ -3881,6 +3881,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-responsive':
         specifier: workspace:*
         version: link:../../client/ui-responsive
+      '@deepseek-ai/dsh-client-ui-rich-messages':
+        specifier: workspace:*
+        version: link:../../client/ui-rich-messages
       '@deepseek-ai/dsh-client-ui-schedule':
         specifier: workspace:*
         version: link:../../client/ui-schedule
@@ -4088,6 +4091,9 @@ importers:
       '@deepseek-ai/dsh-plugin-recommendations':
         specifier: workspace:*
         version: link:../../extensions/plugin-recommendations
+      '@deepseek-ai/dsh-rich-messages':
+        specifier: workspace:*
+        version: link:../../interaction/rich-messages
       '@deepseek-ai/dsh-schedule':
         specifier: workspace:*
         version: link:../../schedule/schedule

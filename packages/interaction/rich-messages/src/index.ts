@@ -1,6 +1,6 @@
 /** Native semantic presentation tool. */
 import type { Context } from '@deepseek-ai/cordis'
-import { ToolArgsError, defineTool } from '@deepseek-ai/dsh-tools'
+import { ToolArgsError, defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
 import { compileRichView, summarizeRichView } from '@deepseek-ai/dsh-util-rich-view'
 
 /** Stable Loader identity. */
@@ -107,7 +107,7 @@ export function apply(ctx: Context): void {
       },
       render: (_args, value) => [{ type: 'text', text: value.summary }],
     },
-    execute(args, exec) {
+    async execute(args: unknown, exec: ToolExecution) {
       try {
         const view = compileRichView(args)
         return { viewId: String(exec.callId), summary: summarizeRichView(view) }

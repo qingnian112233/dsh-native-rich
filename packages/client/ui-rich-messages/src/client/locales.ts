@@ -5,6 +5,7 @@ export const NS = 'richMessages'
 
 /** Simplified Chinese dictionary. */
 export const zh = {
+  'view.eyebrow': '富视图',
   'status.preparing': '正在准备内容',
   'status.running': '正在整理富内容',
   'status.error': '富内容暂时无法显示',
@@ -20,6 +21,7 @@ export type RichMessagesKey = keyof typeof zh
 
 /** English dictionary. */
 export const en: Record<RichMessagesKey, string> = {
+  'view.eyebrow': 'Rich view',
   'status.preparing': 'Preparing content',
   'status.running': 'Organizing rich content',
   'status.error': 'Rich content is temporarily unavailable',

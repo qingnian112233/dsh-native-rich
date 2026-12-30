@@ -128,6 +128,8 @@
             name: '@deepseek-ai/dsh-tool-registry-ptc'
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-rich-messages
+            name: '@deepseek-ai/dsh-rich-messages'
           - id: tool-document
             name: '@deepseek-ai/dsh-tool-document'
           - id: tool-plugin-manager

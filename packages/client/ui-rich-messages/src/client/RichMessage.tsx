@@ -17,11 +17,11 @@ function readView(raw: string): RichView | null {
   try { parsed = JSON.parse(raw) } catch (_truncatedJson) { return null }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null
   const record = parsed as Record<string, unknown>
-  if (!Array.isArray(record.blocks)) return null
+  if (typeof record.title !== 'string' || !Array.isArray(record.blocks)) return null
   const blocks = record.blocks.filter(block => typeof block === 'object' && block !== null
     && 'kind' in block && typeof block.kind === 'string' && KNOWN_KINDS.has(block.kind))
   const candidate = blocks.length !== record.blocks.length
-    ? { ...record, title: typeof record.title === 'string' ? record.title : 'Rich view', blocks }
+    ? { ...record, blocks }
     : record
   try { return compileRichView(candidate) } catch (_invalidSemanticView) { return null }
 }
@@ -115,7 +115,7 @@ export function RichMessage(props: RichMessageProps) {
   }
   return <article className={css.card} aria-label={view.title} data-tool="present_rich" data-state="ok">
     <header className={css.header}>
-      <span className={css.eyebrow}>Rich view</span>
+      <span className={css.eyebrow}>{t('view.eyebrow')}</span>
       <h3 className={css.title}>{view.title}</h3>
       {view.subtitle && <p className={css.subtitle}>{view.subtitle}</p>}
     </header>
