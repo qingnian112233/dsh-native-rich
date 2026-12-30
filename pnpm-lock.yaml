@@ -18133,6 +18133,9 @@ importers:
       '@deepseek-ai/dsh-util-rich-view':
         specifier: workspace:*
         version: link:../../util/rich-view
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -18152,6 +18155,9 @@ importers:
       '@deepseek-ai/dsh-llm':
         specifier: workspace:*
         version: link:../../llm/llm
+      '@deepseek-ai/dsh-session':
+        specifier: workspace:*
+        version: link:../../core/session
       '@deepseek-ai/dsh-session-projection':
         specifier: workspace:*
         version: link:../../session/session-projection
@@ -24202,7 +24208,11 @@ importers:
         specifier: ^7.8.0
         version: 7.8.0
 
-  packages/util/rich-view: {}
+  packages/util/rich-view:
+    devDependencies:
+      '@deepseek-ai/dsh-session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
 
   packages/util/ripgrep:
     dependencies:

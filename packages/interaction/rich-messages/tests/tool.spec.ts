@@ -79,6 +79,22 @@ describe('present_rich', () => {
     expect(result.content.map(item => item.type === 'text' ? item.text : '').join(' ')).not.toMatch(/at .*src/)
   })
 
+  it('accepts progress, code, table and timeline blocks through the tool schema', async () => {
+    const { execute } = await setup()
+    const result = await execute('call-new-blocks', {
+      title: '交付报告',
+      blocks: [
+        { kind: 'progress', label: '迁移', value: 72 },
+        { kind: 'code', language: 'ts', title: '示例', code: 'const ready = true' },
+        { kind: 'table', caption: '对比', columns: ['项目', '结果'], rows: [['迁移', '完成'], ['回归', '通过']] },
+        { kind: 'timeline', items: [{ time: 'T0', title: '开始', done: true }, { time: 'T1', title: '收尾' }] },
+      ],
+    })
+    expect(result.isError).toBe(false)
+    expect(result.value).toMatchObject({ viewId: 'call-new-blocks' })
+    expect(result.content.map(item => item.type === 'text' ? item.text : '').join(' ')).toMatch(/^Presented rich view:.*progress/)
+  })
+
   it('unregisters the tool when its plugin fiber is disposed', async () => {
     const { ctx, fiber } = await setup()
     expect(ctx.tools.get('present_rich')).toBeDefined()

@@ -1,0 +1,131 @@
+name: Native Rich CI
+
+# 这是定制分支自己的轻量兼容性工作流，不改动上游原有的 ci.yml / ci-windows.yml。
+# push 只在主开发分支和主干上触发；其他分支可以先走 pull_request 或手动 workflow_dispatch。
+on:
+  push:
+    branches:
+      - feat/native-rich-messages
+      - master
+      - main
+  pull_request:
+  workflow_dispatch:
+
+# 只需要读仓库内容。显式收窄默认 token 权限，fork 上也不依赖任何 secrets。
+permissions:
+  contents: read
+
+env:
+  # CI 运行不上报遥测，和上游 ci.yml 的做法一致。
+  DSH_TELEMETRY_DISABLED: '1'
+  # 仓库的 scripts/ci-workflow.spec.ts 要求每个 workflow 都从同一个仓库变量继承 TypeScript 编译器开关。
+  # 未配置该变量时是空字符串，走默认的 TypeScript 6。
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
+
+# 同一分支连续推送时取消旧运行，避免重复占用托管 runner 分钟数。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test / ${{ matrix.os }} / node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # 三个平台先验证根 package.json 允许的 Node 24 LTS；再在 Ubuntu 上补一条 Node 26 LTS 验证。
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+        node:
+          - '24.24.0'
+        include:
+          - os: ubuntu-latest
+            node: '26.15.1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # pnpm/action-setup v6.1.1 支持 pnpm 11.x（v6.0.0 起加入 pnpm v11 支持）。
+      # 版本显式钉死在根 package.json 的 packageManager：pnpm@11.28.5。
+      # 只缓存 pnpm store；vite-tsconfig-paths 会提示原生支持 tsconfigPaths，但仓库现有配置未迁移，不影响测试。
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: '11.28.5'
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.os }}-${{ matrix.node }}
+          cache: true
+          cache_dependency_path: pnpm-lock.yaml
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Show tool versions
+        run: |
+          node --version
+          pnpm --version
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      # 三个新包的全部测试目录：纯语义编译、Host 工具/投影/选择、Client 视图。
+      # 用目录而不是写死少量文件名，集成后新增的 projection/selection 测试也会被 CI 跑到。
+      # 它们不依赖 Playwright 浏览器，所以这里不安装也不缓存浏览器二进制。
+      - name: Run native rich focused tests
+        run: >-
+          pnpm exec vitest run
+          packages/util/rich-view/tests
+          packages/interaction/rich-messages/tests
+          packages/client/ui-rich-messages/tests
+
+  build-artifacts:
+    name: build:artifacts / ${{ matrix.os }} / node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # 官方产物构建耗时较长：只在 Ubuntu 和 Windows 上跑 Node 24 LTS；
+        # macOS 和 Node 26 的测试由上面的 test 任务覆盖。
+        os:
+          - ubuntu-latest
+          - windows-latest
+        node:
+          - '24.24.0'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: '11.28.5'
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.os }}-${{ matrix.node }}
+          cache: true
+          cache_dependency_path: pnpm-lock.yaml
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Show tool versions
+        run: |
+          node --version
+          pnpm --version
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      # 和仓库根脚本一致：tsx scripts/build.ts --scope artifacts，共 8 个官方构建门禁。
+      - name: Build official artifacts
+        run: pnpm run build:artifacts

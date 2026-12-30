@@ -4,7 +4,7 @@
 
 这是一个基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `dsh-v0.3.0-rc.5` 的独立定制分支。它把富消息做成 DSH 的原生能力，而不是要求模型背诵几十种前端组件，也不是只把回答包装得漂亮。
 
-> 当前状态：**可运行的原生原型（pre-release）**。桌面端真实模型闭环已跑通，完整持久化状态投影仍在开发中。旧独立插件 [`dsh-rich-media`](https://github.com/qingnian112233/dsh-rich-media) 保持原样，本仓库是另一条核心原生路线。
+> 当前状态：**可运行的原生预发布版**。桌面端真实模型闭环、刷新恢复、Host 重启后继续操作均已跑通；八类语义块与 Node 24/26 双运行时验证完成。旧独立插件 [`dsh-rich-media`](https://github.com/qingnian112233/dsh-rich-media) 保持原样，本仓库是另一条核心原生路线。
 
 ![真实 DSH Web 中的原生富消息卡片](docs/assets/native-tail-verified.png)
 
@@ -41,6 +41,10 @@ flowchart LR
 | `summary` | 一句结论、提示或判断 | 原生强调块、语义色调 |
 | `metrics` | 关键数字、单位、增减 | 自适应指标卡、数字格式、正负方向 |
 | `tasks` | 任务标题、状态、说明 | 进度图标、状态文案、别名归一化 |
+| `progress` | 单个目标的 0–100 完成度 | 原生 `<progress>`、语义色调、带单位读法 |
+| `code` | 只读代码或配置片段 | 等宽排版、语言标签、纯文本转义 |
+| `table` | 小规模结构化明细 | `<caption>`/`<th scope>`、可键盘滚动区域 |
+| `timeline` | 有序阶段、里程碑或变化 | 原生有序列表、完成标记、时间与说明 |
 | `choice` | 问题与 2–8 个选项 | 原生按钮、提交态、失败重试、已选态 |
 
 模型不传 HTML、CSS、布局或低层组件树。工具返回给模型的也只有一行短摘要，例如：
@@ -60,8 +64,8 @@ Presented rich view: 3 metrics, 3 tasks, 1 choice
 3. Host 校验参数并归一化常见状态别名，例如 `in_progress → running`、`completed → done`。
 4. 成功后，Client 把卡片渲染在**最终回答下方的原生 turn-tail**，不塞进可折叠工具过程区，不会被过程区的 `max-height` 裁切。
 5. 用户点击选项。请求经 `remote.commands` 进入 Host `/rich-select`。
-6. Host 检查视图、Session 归属、选项存在性和重复提交；成功后把选择作为**普通用户反馈**送入当前 Agent。
-7. 按钮原地显示已选并禁用重复提交，Agent 在下一轮确认收到反馈。
+6. Host 不再查进程内表，而是从持久 Session 事件与 `richMessages` 投影恢复视图、归属和已选决定；校验选项与重复提交后，追加 `rich-messages/decision` 并把选择作为**普通用户反馈**送入当前 Agent。
+7. 按钮原地显示已选；刷新页面后从投影恢复已选并禁用该题；重启 Host 后旧卡片剩余问题仍可继续操作，Agent 在下一轮确认收到反馈。
 
 反馈只代表用户意愿，不是工具授权，也不能绕过 DSH 正常权限流程。
 
@@ -77,11 +81,14 @@ Presented rich view: 3 metrics, 3 tasks, 1 choice
 
 ## 已验证，不是概念图
 
-- 相关语义、Host 工具、Client 组件测试 **25 个通过**。
+- 相关语义、Host 工具/投影/动作、Client 组件测试 **65 个通过**；Windows 上 Node `24.24.0` 与 `26.15.1` 双运行时均通过。
 - 官方 `pnpm run build:artifacts` **8 / 8 门禁通过**：native addon、Host Typert、Host 编译与打包、Desktop、Client 编译与打包、Web 构建。
-- 真实 `DeepSeek-V4.1-Flash` 隔离源码实例验证：模型只调用一次工具，`in_progress`、`completed`、`pending` 正确显示为进行中、已完成、待处理。
-- 最终回答下方完整显示标题、摘要、指标、任务与选项；无需展开任何过程区，没有高度裁切。
-- 默认视图直接点击选项后，Host 记录成功、按钮变已选、普通反馈消息进入会话，Agent 第二轮确认收到。
+- 真实 `DeepSeek-V4.1-Flash` 全局构建验证：一次调用同时渲染 summary、metrics、tasks、progress、code、table、timeline、choice 八类语义块。
+- 实机点击“第一题 alpha”后刷新页面：alpha 自动恢复为已选并禁用，第二题仍可操作；重启 Host 进程重开同一会话后 alpha 仍恢复，点击第二题 yes 成功记录并收到 Agent 回复。
+
+![刷新与 Host 重启后的持久选择状态](docs/assets/native-persistence-restart.png)
+
+跨平台与上游版本差距见 [COMPATIBILITY.md](COMPATIBILITY.md)：三平台 CI 已配置，但未在 Linux/macOS 本机实跑前不宣称已验证；基线仍是 `rc.5`，不宣称支持 `0.4.x`。
 
 更多实现记录见 [NATIVE-RICH.md](NATIVE-RICH.md)。
 
@@ -103,10 +110,9 @@ Windows 上建议给定制分支单独的 `DSH_HOME`，避免覆盖日常使用�
 
 这是一个诚实的原型，不是“生产级平台”：
 
-- **已完成**：四类语义块、原生 turn-tail 卡片、别名归一化、真实模型调用、Host 校验的选项反馈、桌面端实测。
-- **未完成**：选择结果的持久化投影。决定已作为用户消息进入会话，但 Host 的视图登记与重复提交判断目前在进程内存；刷新后按钮选中态不会自动恢复，重启后旧视图动作会返回不可用。这是下一步的首要任务。
-- **暂未包含**：旧插件的 16 种图表、Bento、媒体、代码展示等全部视觉组件。这个分支先证明“语义生成 + 原生交互”这条路，而不是复刻组件数量。
-- **仅验证**：Windows 桌面端、DSH `0.3.0-rc.5`。不是可直接上游合入的最终 PR。
+- **已完成**：八类业务语义块、原生 turn-tail 卡片、状态别名归一化、Session 事件与投影持久化、刷新/Host 重启恢复、Host 权威选项反馈。
+- **暂未包含**：旧插件的 16 种图表、Bento、媒体等全部视觉组件；当前是语义优先的精选高频集合，不追求组件数量。
+- **兼容边界**：Windows 桌面端 + DSH `0.3.0-rc.5` 已真实验证；Windows Node 24.24 / 26.15 已测试。Linux/macOS 已配置 GitHub Actions 矩阵但尚未在远端运行，其他上游版本未迁移。
 
 ## 与旧项目的关系
 

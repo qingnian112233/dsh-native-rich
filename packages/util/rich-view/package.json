@@ -28,5 +28,8 @@
     "lib/**/*.js.map",
     "src"
   ],
+  "devDependencies": {
+    "@deepseek-ai/dsh-session-projection": "workspace:*"
+  },
   "license": "MIT"
 }

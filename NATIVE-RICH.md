@@ -6,10 +6,10 @@
 
 新增一个原生工具 `present_rich`。模型只提交业务语义，不写低层组件树、CSS 或 `dsh-ui` JSON：
 
-- `summary`：结论
-- `metrics`：关键指标
-- `tasks`：任务进度（`in_progress`、`completed` 等常见别名会归一为 `running`、`done`）
-- `choice`：问题与 2–8 个可选项
+- `summary`、`metrics`、`tasks`、`choice`：结论、关键数字、任务与选择
+- `progress`、`code`、`table`、`timeline`：进度条、只读代码、只读小表、有序时间线
+
+`in_progress`、`completed` 等任务状态别名会归一为 `running`、`done`。模型只提交业务语义，布局、样式和 HTML 安全由运行时负责。
 
 模型可见的工具结果只有短摘要。运行时负责标准状态、校验、排版和原生渲染。
 
@@ -22,11 +22,11 @@
 
 ## 交互
 
-`choice` 是原生按钮。点击后经 `remote.commands` 调用 Host `/rich-select`，Host 检查视图、Session 归属、选项存在性与重复提交，成功后将用户选择作为普通反馈送入当前 Agent 的下一轮。Agent 不应把反馈当作工具授权。
+`choice` 是原生按钮。点击后经 `remote.commands` 调用 Host `/rich-select`。Host 从 `richMessages` Session 投影恢复视图、归属与已选决定，校验选项和重复提交；成功后追加 `rich-messages/decision`，将用户选择作为普通反馈送入当前 Agent 的下一轮。Agent 不应把反馈当作工具授权。刷新或 Host 重启后，已选项自动恢复，未选问题仍可操作。
 
 ## 已验证
 
-- 新增/相关测试 25 个通过。
+- 新增/相关测试 65 个通过；Node 24.24.0 与 Node 26.15.1 均通过。
 - 官方 `pnpm run build:artifacts` 8 / 8 门禁通过。
 - 真实 `DeepSeek-V4.1-Flash` 在隔离源码实例里只调用一次 `present_rich`；`in_progress` 与 `completed` 正确显示为进行中/已完成，没有“富内容暂时无法显示”。
 - 最终回答下方的完整原生卡片无需展开任何过程区即可看到全部指标、任务与可点击选项；点击选项后按钮变为已选，`/rich-select` 记录成功，Agent 第二轮回答确认收到反馈。
@@ -45,7 +45,7 @@ Windows 上建议使用独立 `DSH_HOME` 测试定制构建，避免覆盖你日
 
 ## 当前原型边界
 
-- `present_rich` 的成功视图登记在 Host 进程内存；选择结果已作为用户消息持久进入会话，但刷新后按钮选中态尚未从 Session 投影恢复，重启后旧视图动作会返回不可用。重复提交的持久投影是下一步。
-- 当前只支持四类语义块，不包含旧独立插件的 16 种图表、媒体、Bento 等全部视觉组件。
+- Session 持久化已完成：成功视图、归属和决定来自日志投影，不依赖 Host 进程内存。刷新恢复与 Host 重启后继续操作均已实机验证。
+- 当前支持八类语义块，不包含旧独立插件的 16 种图表、媒体、Bento 等全部视觉组件。
 - 这是一份定制原型分支，未完成上游全部多语言文档、SDK、快照和发布检查；不是可直接合入 `deepseek-ai/deepseek-harness` 的最终 PR。
-- 仅在 Windows 桌面端与当前 rc.5 上验证。
+- 仅在 Windows 桌面端与当前 rc.5 上运行验证；三平台 CI 已配置，其他平台与上游 0.4.x 迁移状态见 [COMPATIBILITY.md](COMPATIBILITY.md)。

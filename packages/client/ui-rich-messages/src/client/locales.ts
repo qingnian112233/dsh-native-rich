@@ -17,6 +17,9 @@ export const zh = {
   'task.running': '进行中',
   'task.done': '已完成',
   'task.blocked': '受阻',
+  'code.label': '代码',
+  'table.label': '数据表',
+  'timeline.done': '已完成',
 } as const
 
 /** Locale key union. */
@@ -36,4 +39,7 @@ export const en: Record<RichMessagesKey, string> = {
   'task.running': 'In progress',
   'task.done': 'Done',
   'task.blocked': 'Blocked',
+  'code.label': 'Code',
+  'table.label': 'Data table',
+  'timeline.done': 'Done',
 }
