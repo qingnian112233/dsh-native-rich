@@ -1,7 +1,9 @@
 /** Native semantic rich-message view rendered from the recorded present_rich call. */
 import { useState } from 'react'
+import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import type { ToolChatData } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { compileRichView, type RichBlock, type RichChoiceBlock, type RichMetricsBlock, type RichTasksBlock, type RichView } from '@deepseek-ai/dsh-util-rich-view'
-import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { StartedToolCallViewProps, ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import type { NS } from './locales.ts'
 import css from './RichMessage.module.css'
@@ -14,6 +16,16 @@ export interface RichMessageInjected {
 
 type RichMessageProps = ToolCallViewProps & PropsLocale<typeof NS> & InjectFace<RichMessageInjected>
 type T = RichMessageProps['t']
+
+/** Session-scoped callbacks and live Turn data injected into the native tail. */
+export interface RichTurnTailInjected extends RichMessageInjected {
+  keyedHooks: {
+    /** Successful native presentations recorded by one Turn, in call order. */
+    richCalls: (turn: string) => ObservableSnapshot<readonly ToolChatData[]>
+  }
+}
+
+type RichTurnTailProps = PropsRuntime<'conversation.chat.turnTail'> & PropsLocale<typeof NS> & InjectFace<RichTurnTailInjected>
 
 const KNOWN_KINDS: ReadonlySet<string> = new Set(['summary', 'metrics', 'tasks', 'choice'])
 const TASK_MARKS = { pending: '○', running: '◐', done: '✓', blocked: '×' } as const
@@ -106,6 +118,17 @@ function Block({ block, t, viewId, selectChoice }: { block: RichBlock; t: T; vie
   }
 }
 
+function ViewCard({ view, viewId, t, selectChoice }: { view: RichView; viewId: string; t: T; selectChoice: RichMessageInjected['selectChoice'] }) {
+  return <article className={css.card} aria-label={view.title} data-tool="present_rich" data-state="ok">
+    <header className={css.header}>
+      <span className={css.eyebrow}>{t('view.eyebrow')}</span>
+      <h3 className={css.title}>{view.title}</h3>
+      {view.subtitle && <p className={css.subtitle}>{view.subtitle}</p>}
+    </header>
+    <div className={css.blocks}>{view.blocks.map((block, index) => <Block key={`${block.kind}-${'id' in block ? block.id : index}`} block={block} t={t} viewId={viewId} selectChoice={selectChoice} />)}</div>
+  </article>
+}
+
 /**
  * Render one present_rich call: preparation skeleton, native semantic view, or a safe error row.
  * @param props - keyed toolview payload and locale seat.
@@ -135,12 +158,22 @@ export function RichMessage(props: RichMessageProps) {
       <strong>{t('status.unsupported')}</strong>
     </div>
   }
-  return <article className={css.card} aria-label={view.title} data-tool="present_rich" data-state="ok">
-    <header className={css.header}>
-      <span className={css.eyebrow}>{t('view.eyebrow')}</span>
-      <h3 className={css.title}>{view.title}</h3>
-      {view.subtitle && <p className={css.subtitle}>{view.subtitle}</p>}
-    </header>
-    <div className={css.blocks}>{view.blocks.map((block, index) => <Block key={`${block.kind}-${'id' in block ? block.id : index}`} block={block} t={t} viewId={String(props.block.callId)} selectChoice={props.selectChoice} />)}</div>
-  </article>
+  return <ViewCard view={view} viewId={String(props.block.callId)} t={t} selectChoice={props.selectChoice} />
+}
+
+/**
+ * Render successful present_rich calls beneath the completed Turn, outside the collapsible process disclosure.
+ * @param props - Turn identity, injected live Chat source, localized copy, and Host action callback.
+ * @returns a stack of native rich cards, or null when the Turn presented none.
+ */
+export function RichTurnTail({ turn, useRichCalls, selectChoice, t }: RichTurnTailProps) {
+  const calls = useRichCalls(String(turn.turn))
+  if (calls === undefined) return null
+  const cards = calls.flatMap(({ root }) => {
+    if (!('kind' in root) || root.isError || root.name !== 'present_rich') return []
+    const view = readView(root.call?.argsRaw ?? '')
+    return view === null ? [] : [{ view, callId: String(root.callId) }]
+  })
+  if (cards.length === 0) return null
+  return <div className={css.tailStack} data-native-rich-tail>{cards.map(card => <ViewCard key={`${card.callId}-${card.view.title}`} view={card.view} viewId={card.callId} t={t} selectChoice={selectChoice} />)}</div>
 }

@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { StartedToolCall, ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
+import type { StartedToolCall, ToolChatData, ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { ToolCallOwnerProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
-import { RichMessage } from '../src/client/RichMessage.tsx'
+import { RichMessage, RichTurnTail } from '../src/client/RichMessage.tsx'
 import { zh } from '../src/client/locales.ts'
 
 type RichMessageProps = Parameters<typeof RichMessage>[0]
@@ -138,5 +139,34 @@ describe('RichMessage native toolview', () => {
     const second = render(<RichMessage {...props(result('{"title":'))} />)
     cleanups.push(() => second.unmount())
     expect(second.container.textContent).toContain('部分内容暂时无法显示')
+  })
+})
+
+describe('RichTurnTail', () => {
+  it('renders successful views beneath the Turn and ignores failed attempts', () => {
+    const success = { root: result(args) } as ToolChatData
+    const failed = { root: result(args, { callId: 'bad-call', isError: true, content: [{ type: 'text', text: 'invalid' }] }) } as ToolChatData
+    const running = { root: { phase: 'start', args: PartialArguments.EMPTY, callId: 'running', name: 'present_rich', argsRaw: '', turn: 1, step: 1, time: 1, subCalls: [] } } as ToolChatData
+    const component = RichTurnTail as (props: Record<string, unknown>) => ReactElement | null
+    const view = render(component({
+      turn: { turn: 1 }, seq: 3, openFile: vi.fn(), t,
+      selectChoice: vi.fn<RichMessageProps['selectChoice']>().mockResolvedValue({ ok: true }),
+      useRichCalls: () => [failed, running, success],
+    }))
+    cleanups.push(() => view.unmount())
+    expect(view.container.querySelector('[data-native-rich-tail]')).not.toBeNull()
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+    expect(screen.getByText('经营周报')).toBeTruthy()
+    expect(view.container.textContent).not.toContain('invalid')
+  })
+
+  it('renders nothing for a Turn without successful presentations', () => {
+    const component = RichTurnTail as (props: Record<string, unknown>) => ReactElement | null
+    const view = render(component({
+      turn: { turn: 2 }, seq: 4, openFile: vi.fn(), t,
+      selectChoice: vi.fn(), useRichCalls: () => [],
+    }))
+    cleanups.push(() => view.unmount())
+    expect(view.container.textContent).toBe('')
   })
 })
