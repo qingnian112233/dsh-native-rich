@@ -117,6 +117,7 @@
       "@deepseek-ai/dsh-experimental-client-ui-cot-translation": ["./packages/experimental/client-ui-cot-translation/src/index.ts"],
       "@deepseek-ai/dsh-action-cards": ["./packages/interaction/action-cards/src/index.ts"],
       "@deepseek-ai/dsh-action-cards/types": ["./packages/interaction/action-cards/src/types.ts"],
+      "@deepseek-ai/dsh-rich-messages": ["./packages/interaction/rich-messages/src/index.ts"],
       "@deepseek-ai/dsh-client-ui-action-cards": ["./packages/client/ui-action-cards/src/index.ts"],
       "@deepseek-ai/dsh-client-ui-action-cards/client": ["./packages/client/ui-action-cards/src/client/index.ts"],
       "@deepseek-ai/dsh-creation-recommendations": ["./packages/extensions/creation-recommendations/src/index.ts"],

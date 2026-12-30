@@ -1,0 +1,88 @@
+import { Context } from '@deepseek-ai/cordis'
+import AgentRegistry from '@deepseek-ai/dsh-agent'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import ToolRuntime from '@deepseek-ai/dsh-tools'
+import { afterEach, describe, expect, it } from 'vitest'
+import * as RichMessages from '../src/index.ts'
+
+const cleanups: Array<() => Promise<unknown>> = []
+afterEach(async () => {
+  for (const cleanup of cleanups.reverse()) await cleanup()
+  cleanups.length = 0
+})
+
+async function setup() {
+  const ctx = new Context()
+  cleanups.push(() => ctx.fiber.dispose())
+  await ctx.plugin(MemorySessionDataService)
+  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
+  await ctx.plugin(AgentRegistry)
+  const fiber = ctx.plugin(RichMessages)
+  await fiber
+  const execute = (callId: string, args: unknown) => executeToolFixture(ctx, {
+    signal: new AbortController().signal,
+    callId: brandString<ToolCallId>(callId),
+    name: 'present_rich',
+    arguments: args,
+  })
+  return { ctx, fiber, execute }
+}
+
+const valid = {
+  title: '经营周报',
+  blocks: [
+    { kind: 'summary', text: '增长质量提高。' },
+    { kind: 'metrics', items: [{ label: '收入', value: 128, unit: '万元' }, { label: '客户', value: 42 }] },
+    { kind: 'choice', id: 'next-step', question: '先看什么？', options: [{ id: 'retention', label: '留存' }, { id: 'revenue', label: '收入' }] },
+  ],
+}
+
+describe('present_rich', () => {
+  it('exposes only semantic blocks and returns a short model-facing summary', async () => {
+    const { ctx, execute } = await setup()
+    const definition = ctx.tools.get('present_rich')
+    expect(definition).toBeDefined()
+    expect(definition?.description).not.toMatch(/bento|waterfall|treemap|grid|CSS/i)
+    const result = await execute('call-rich-1', valid)
+    expect(result.isError).toBe(false)
+    expect(result.value).toEqual({ viewId: 'call-rich-1', summary: 'Presented rich view: 2 metrics, 1 choice' })
+    expect(result.content).toEqual([{ type: 'text', text: 'Presented rich view: 2 metrics, 1 choice' }])
+    expect(JSON.stringify(result)).not.toContain('income')
+  })
+
+  it('derives stable identity from the tool call, not a global counter', async () => {
+    const { execute } = await setup()
+    const first = await execute('call-stable', valid)
+    const again = await execute('call-stable', valid)
+    const other = await execute('call-other', valid)
+    expect(first.value).toEqual(again.value)
+    expect(other.value).toEqual({ viewId: 'call-other', summary: 'Presented rich view: 2 metrics, 1 choice' })
+  })
+
+  it('turns semantic validation failures into a normal tool error', async () => {
+    const { execute } = await setup()
+    const result = await execute('call-bad', {
+      title: 'bad',
+      blocks: [{ kind: 'choice', id: 'pick', question: 'Pick', options: [] }],
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content.map(item => item.type === 'text' ? item.text : '').join(' ')).toMatch(/options/i)
+    expect(result.content.map(item => item.type === 'text' ? item.text : '').join(' ')).not.toMatch(/at .*src/)
+  })
+
+  it('unregisters the tool when its plugin fiber is disposed', async () => {
+    const { ctx, fiber } = await setup()
+    expect(ctx.tools.get('present_rich')).toBeDefined()
+    await fiber.dispose()
+    expect(ctx.tools.get('present_rich')).toBeUndefined()
+  })
+})

@@ -82,6 +82,7 @@
     { "path": "./vendor/fetch-file" },
     { "path": "./packages/computer-use/app-cast/tsconfig.host.json" },
     { "path": "./packages/interaction/action-cards" },
+    { "path": "./packages/interaction/rich-messages" },
     { "path": "./packages/extensions/creation-recommendations" },
     { "path": "./packages/extensions/plugin-recommendations" },
 

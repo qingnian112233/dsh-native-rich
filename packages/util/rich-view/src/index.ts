@@ -179,7 +179,7 @@ function compileBlock(value: unknown, index: number, choiceIds: Set<string>, iss
  * @param input - untrusted model arguments accepted at the tool boundary.
  * @returns a frozen semantic document with no layout or component fields.
  */
-export function compileRichView(input: RichInput): RichView {
+export function compileRichView(input: unknown): RichView {
   const issues: string[] = []
   const raw = object(input, 'rich view', issues)
   const title = text(raw.title, 'title', MAX_TITLE_LENGTH, issues)
