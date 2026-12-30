@@ -19,9 +19,20 @@ export type * from './types.ts'
 export const name = 'rich-messages'
 
 /** Services used by the native presentation tool. */
-export const inject = ['tools', 'sessionProjections']
+export const inject = ['tools', 'sessionProjections', 'systemPrompt']
 
 const TONES = ['info', 'success', 'warn', 'danger', 'tip'] as const
+
+/** 常驻模型策略：只在结构化表达明确更适合时主动使用，避免把普通聊天强行卡片化。 */
+const PRESENT_RICH_GUIDANCE = 'Use present_rich proactively as the default presentation for a user-facing reply whenever that reply would naturally contain a compact structured view: '
+  + 'a progress or status update with stages/steps, two or more related metrics or a comparison, a plan/checklist with task states, '
+  + 'a roadmap/timeline, a small structured data table, a short read-only code excerpt that benefits from a titled panel, or a decision you want the user to choose from. '
+  + 'Do this on your own when the content fits; do not wait for the user to mention present_rich, a card, a dashboard, or rich messages. '
+  + 'Typical triggers include requests for a weekly report, project progress, review/retrospective, status summary, data overview, option comparison, or next-step plan. '
+  + 'Pass accurate business content using the available semantic blocks and keep the final prose brief so it does not duplicate the view. '
+  + 'Do not use it for greetings, chit-chat, short factual answers, ordinary explanations, pure coding tasks, raw logs, or when plain Markdown or a normal code block is clearer. '
+  + 'Never invent metrics, tasks, timeline entries, or choices. Use one successful present_rich call per reply unless the user explicitly asks for separate views. '
+  + 'The tool only presents information and records user selections as ordinary feedback; it never executes actions or grants permission.'
 
 const BLOCK_SCHEMAS = {
   oneOf: [
@@ -155,13 +166,20 @@ const BLOCK_SCHEMAS = {
 export async function apply(ctx: Context): Promise<void> {
   const ready = ctx.sessionProjections.register(richMessagesProjection)
   const projection = await ready
+  ctx.systemPrompt.section({
+    name: 'tool:present_rich',
+    order: ctx.systemPrompt.getSectionOrder('TOOL_REPORT'),
+    text: ({ scope }) => ctx.tools.get('present_rich', scope) === undefined ? '' : PRESENT_RICH_GUIDANCE,
+    retirement: 'The present_rich tool is no longer available; do not plan replies around native rich views.',
+  })
   ctx.tools.register(defineTool({
     name: 'present_rich',
-    description: 'Present a rich native view for the user. Use it for progress reports, structured summaries, '
-      + 'key metrics, task and progress status, read-only code, tables, timelines, or asking the user to choose among options. Supply only meaning through '
-      + 'summary, metrics, tasks, progress, code, table, timeline and choice blocks; the Host chooses layout and appearance. For ordinary short '
-      + 'replies use normal Markdown instead. To choose, provide 2-8 options with stable lowercase ids. This '
-      + 'records the user selection as feedback; it does not execute the selected action.',
+    description: 'Default native visual layer for structured user-facing replies. Use proactively, without waiting for the user to name this tool, '
+      + 'for progress/status reports, weekly reports, reviews, dashboards/metrics, plans or task lists, comparisons, timelines, small tables, '
+      + 'short read-only code snippets, or asking the user to choose. Supply only business meaning through summary, metrics, tasks, progress, code, table, timeline and choice blocks; '
+      + 'the Host chooses layout and appearance. Keep final prose brief after success. Do not use for chit-chat, short factual answers, ordinary explanations, '
+      + 'pure coding tasks, raw logs, or when plain Markdown is clearer. Never invent data. Choices need 2-8 options with stable lowercase ids. '
+      + 'Selections are feedback only and never execute the selected action.',
     parameters: {
       title: { type: 'string', required: true, description: 'Short title for the view.' },
       subtitle: { type: 'string', description: 'Optional one-line context.' },

@@ -4,7 +4,7 @@
 
 这是一个基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `dsh-v0.3.0-rc.5` 的独立定制分支。它把富消息做成 DSH 的原生能力，而不是要求模型背诵几十种前端组件，也不是只把回答包装得漂亮。
 
-> 当前状态：**可运行的原生预发布版**。桌面端真实模型闭环、刷新恢复、Host 重启后继续操作均已跑通；八类语义块与 Node 24/26 双运行时验证完成。旧独立插件 [`dsh-rich-media`](https://github.com/qingnian112233/dsh-rich-media) 保持原样，本仓库是另一条核心原生路线。
+> 当前状态：**可运行的原生预发布版**。桌面端真实模型闭环、刷新恢复、Host 重启后继续操作均已跑通；八类语义块、默认主动使用策略与三平台 CI 验证完成。旧独立插件 [`dsh-rich-media`](https://github.com/qingnian112233/dsh-rich-media) 保持原样，本仓库是另一条核心原生路线。
 
 ![真实 DSH Web 中的原生富消息卡片](docs/assets/native-tail-verified.png)
 
@@ -57,7 +57,7 @@ Presented rich view: 3 metrics, 3 tasks, 1 choice
 
 ## 不只是“更好看”
 
-实机已经跑通下面这条闭环：
+工具不是摆设：插件加载时会注册常驻系统提示 `tool:present_rich`，明确要求遇到进度汇报、周报、复盘、指标/方案对比、任务计划、时间线、小表格或需要用户选择时**主动使用**，不用等用户说出工具名或“卡片”。普通寒暄、短事实、纯代码任务仍保持正常文字。实机已经跑通下面这条闭环：
 
 1. 用户用普通自然语言提问。
 2. 模型只调用一次 `present_rich`，提交业务语义。
@@ -81,10 +81,13 @@ Presented rich view: 3 metrics, 3 tasks, 1 choice
 
 ## 已验证，不是概念图
 
-- 相关语义、Host 工具/投影/动作、Client 组件测试 **65 个通过**；Windows 上 Node `24.24.0` 与 `26.15.1` 双运行时均通过。
+- 相关语义、Host 工具/投影/动作、Client 组件测试 **66 个通过**；Windows 上 Node `24.24.0` 与 `26.15.1` 双运行时目标测试均通过。
 - 官方 `pnpm run build:artifacts` **8 / 8 门禁通过**：native addon、Host Typert、Host 编译与打包、Desktop、Client 编译与打包、Web 构建。
 - 真实 `DeepSeek-V4.1-Flash` 全局构建验证：一次调用同时渲染 summary、metrics、tasks、progress、code、table、timeline、choice 八类语义块。
 - 实机点击“第一题 alpha”后刷新页面：alpha 自动恢复为已选并禁用，第二题仍可操作；重启 Host 进程重开同一会话后 alpha 仍恢复，点击第二题 yes 成功记录并收到 Agent 回复。
+- **不点名工具的真实触发验证**：普通提问“帮我跟老板汇报项目进展……下午开会要用”，全文不含工具名或卡片字样，模型主动生成含指标与任务的原生卡片；普通提问“这一版和上一版对比……一眼看清楚”，模型主动生成带结论列的结构化对比表；普通寒暄“今天有点累，陪我聊两句”没有调用富消息，只自然回复文字。
+
+![不点名工具时模型主动生成的版本对比表](docs/assets/native-auto-policy.png)
 
 ![刷新与 Host 重启后的持久选择状态](docs/assets/native-persistence-restart.png)
 

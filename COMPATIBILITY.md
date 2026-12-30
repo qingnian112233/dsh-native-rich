@@ -191,3 +191,11 @@ pnpm exec vitest run packages/util/rich-view/tests packages/interaction/rich-mes
   - `build:artifacts / windows-latest / node 24.24.0` — success
 - 因此 Linux、macOS 的**目标测试**和 Ubuntu/Windows 的**官方产物构建**已从「待运行」升级为「远端实测通过」。上一节记录的是运行过程中的中间快照；旧 run #52743622834 的 macOS 排队作业被新运行替代，不再作为当前结论。
 - 仍不夸大为完整跨平台产品验收：DSH Web/Desktop 真机启动、真实模型冒烟和全部仓库测试目前只在 Windows 做过；macOS 仅证明三包目标测试通过，Ubuntu/Windows 另证明构建门禁通过。上游 `0.4.x` 仍未迁移。
+
+## 九、v0.2.1 主动使用策略回归（2026-12-31 02:07–02:15）
+
+- 修复“模型默认不主动调用”的原因：此前只有工具 description，没有常驻系统提示；现在注册 `tool:present_rich` 并加强 description，普通结构化汇报/指标对比会主动用，寒暄不用。
+- 本地 Windows 目标测试：**Node 24.24.0：5 文件 / 66 用例通过；Node 26.15.1：5 文件 / 66 用例通过**。新增 1 个 Host 用例验证提示注册、内容、description 一致与释放清理；日志 `tools/auto-policy-tests.log`、`tools/compat-logs/auto-policy-node26.15.1-vitest.log`。
+- 最终 `pnpm run build:artifacts`：**8/8，180.36s，0 failed / 0 skipped**；日志 `tools/default-policy-build.log`。构建后已覆盖全局安装。
+- 真实全局构建不点名工具验证：进度汇报自动生成绩效/任务卡片；版本性能对比自动生成带结论列的结构化表；普通寒暄仅文字、不调用。证据 `docs/assets/native-auto-policy.png` 与 `../docs/VERIFICATION-NATIVE.md` 第四轮。
+- 此修正只影响模型引导文本与一个 Host 测试，不改协议/投影/Client 逻辑；上一节三平台 CI 的真实通过结果仍是 v0.2.0 功能提交的远端证据。v0.2.1 代码提交会重新触发同一矩阵，最终以 GitHub 对应提交的实际运行结果为准。
